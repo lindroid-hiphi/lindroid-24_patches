@@ -1,0 +1,25 @@
+From a3104e234d84d8f596c37948de00cc77e64bc26e Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Wed, 25 Nov 2026 13:10:20 -0600
+Subject: [PATCH] VINTF override so android build stops whining about Linux
+ kernel configs in bacon
+
+Change-Id: I14bee9fcac716c48cf7dab03e0c7e767330282f2
+---
+ lineage_hiphi.mk | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/lineage_hiphi.mk b/lineage_hiphi.mk
+index c412c41..3fb4b20 100644
+--- a/lineage_hiphi.mk
++++ b/lineage_hiphi.mk
+@@ -28,3 +28,6 @@ PRODUCT_BUILD_PROP_OVERRIDES += \
+     DeviceProduct="hiphi_g" \
+     BuildDesc="hiphi_g-user 14 U1SHS34.1-177-8-3 0be4e-aae78 release-keys" \
+     BuildFingerprint="motorola/hiphi_g/hiphi:14/U1SHS34.1-177-8-3/0be4e-aae78:user/release-keys"
++
++# VINTF override for linux configs
++PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
+-- 
+2.34.1
+

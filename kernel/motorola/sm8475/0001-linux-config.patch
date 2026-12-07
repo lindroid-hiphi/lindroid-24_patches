@@ -1,0 +1,85 @@
+From 6d62c2dccdb6ab3aa4c78bac7a7d38dd18de219e Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Fri, 6 Nov 2026 05:14:35 -0600
+Subject: [PATCH] linux config
+
+Change-Id: Ibacf468d9261e83fc32fab29975b972bc34e3b9e
+---
+ .../ext_config/moto-waipio-linux.config       | 65 +++++++++++++++++++
+ 1 file changed, 65 insertions(+)
+ create mode 100644 arch/arm64/configs/vendor/ext_config/moto-waipio-linux.config
+
+diff --git a/arch/arm64/configs/vendor/ext_config/moto-waipio-linux.config b/arch/arm64/configs/vendor/ext_config/moto-waipio-linux.config
+new file mode 100644
+index 000000000000..3cdd9a8784a6
+--- /dev/null
++++ b/arch/arm64/configs/vendor/ext_config/moto-waipio-linux.config
+@@ -0,0 +1,65 @@
++#
++# Please avoid changing the Qualcomm defconfig files and use this file to
++# add any Motorola-specific configuration changes that are applicable to
++# userdebug, eng, and user builds.
++
++CONFIG_LOCALVERSION=""
++CONFIG_LOCALVERSION_AUTO=n
++CONFIG_NAMESPACES=y
++CONFIG_UTS_NS=y
++CONFIG_IPC_NS=y
++CONFIG_USER_NS=y
++CONFIG_PID_NS=y
++CONFIG_NET_NS=y
++CONFIG_CGROUPS=y
++CONFIG_MEMCG=y
++CONFIG_BLK_CGROUP=y
++CONFIG_CGROUP_CPUACCT=y
++CONFIG_CGROUP_PERF=y
++CONFIG_CGROUP_PIDS=y
++CONFIG_CGROUP_FREEZER=y
++CONFIG_CPUSETS=y
++CONFIG_BRIDGE=y
++CONFIG_VETH=y
++CONFIG_MACVTAP=y
++CONFIG_NETFILTER=y
++CONFIG_NETFILTER_XT_MATCH_COMMENT=y
++CONFIG_IP_NF_IPTABLES=y
++CONFIG_IP_NF_FILTER=y
++CONFIG_IP_NF_NAT=y
++CONFIG_OVERLAY_FS=y
++CONFIG_DEVPTS_MULTIPLE_INSTANCES=y
++CONFIG_VT=y
++CONFIG_VT_CONSOLE=y
++CONFIG_HW_CONSOLE=y
++CONFIG_VT_HW_CONSOLE_BINDING=y
++CONFIG_UNIX98_PTYS=y
++CONFIG_LEGACY_PTYS=y
++CONFIG_LEGACY_PTY_COUNT=256
++CONFIG_POSIX_MQUEUE=y
++CONFIG_POSIX_MQUEUE_SYSCTL=y
++CONFIG_POSIX_TIMERS=y
++CONFIG_SYSVIPC=y
++CONFIG_SYSVIPC_SYSCTL=y
++
++# Cgroup v1 controllers
++CONFIG_CGROUP_FREEZER=y
++CONFIG_CGROUP_DEVICE=y
++
++# Checkpoint / restore + diagnostics
++CONFIG_CHECKPOINT_RESTORE=y
++CONFIG_FHANDLE=y
++CONFIG_UNIX_DIAG=y
++CONFIG_PACKET_DIAG=y
++CONFIG_NETLINK_DIAG=y
++
++# Networking
++CONFIG_MACVLAN=y
++CONFIG_VLAN_8021Q=y
++
++# Netfilter
++CONFIG_NETFILTER_XT_TARGET_CHECKSUM=y
++CONFIG_IP6_NF_TARGET_MASQUERADE=y
++
++# for WiFi error
++CONFIG_RELAY=y
+-- 
+2.34.1
+

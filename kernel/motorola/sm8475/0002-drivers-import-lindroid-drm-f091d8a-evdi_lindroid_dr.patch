@@ -1,0 +1,176 @@
+From 1247a67e7bf4ec4727cce21971954051673b8730 Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Thu, 19 Nov 2026 17:27:00 -0600
+Subject: [PATCH] drivers: import lindroid-drm (f091d8a evdi_lindroid_drv: Set
+ FOP_UNSIGNED_OFFSET in evdi_fops)
+
+Upstream: https://github.com/Linux-on-droid/lindroid-drm-loopback.git
+
+Commit: f091d8ad85373d588ea03b70b602f8337b386455
+Change-Id: Ic73001ebc75bb7666c5b05d9dcf8bc9cd87763f4
+---
+ .../ext_config/moto-waipio-linux.config       | 55 ++++++++++++++-----
+ drivers/Kconfig                               |  2 +
+ drivers/Makefile                              |  1 +
+ drivers/gpu/msm/adreno_compat.c               |  2 +-
+ drivers/gpu/msm/adreno_ioctl.c                |  2 +-
+ drivers/gpu/msm/kgsl.c                        |  3 +
+ drivers/lindroid-drm                          |  1 +
+ 7 files changed, 49 insertions(+), 17 deletions(-)
+ create mode 160000 drivers/lindroid-drm
+
+diff --git a/arch/arm64/configs/vendor/ext_config/moto-waipio-linux.config b/arch/arm64/configs/vendor/ext_config/moto-waipio-linux.config
+index 3cdd9a8784a6..4e17a1090a86 100644
+--- a/arch/arm64/configs/vendor/ext_config/moto-waipio-linux.config
++++ b/arch/arm64/configs/vendor/ext_config/moto-waipio-linux.config
+@@ -18,15 +18,8 @@ CONFIG_CGROUP_CPUACCT=y
+ CONFIG_CGROUP_PERF=y
+ CONFIG_CGROUP_PIDS=y
+ CONFIG_CGROUP_FREEZER=y
++CONFIG_CGROUP_DEVICE=y
+ CONFIG_CPUSETS=y
+-CONFIG_BRIDGE=y
+-CONFIG_VETH=y
+-CONFIG_MACVTAP=y
+-CONFIG_NETFILTER=y
+-CONFIG_NETFILTER_XT_MATCH_COMMENT=y
+-CONFIG_IP_NF_IPTABLES=y
+-CONFIG_IP_NF_FILTER=y
+-CONFIG_IP_NF_NAT=y
+ CONFIG_OVERLAY_FS=y
+ CONFIG_DEVPTS_MULTIPLE_INSTANCES=y
+ CONFIG_VT=y
+@@ -42,10 +35,6 @@ CONFIG_POSIX_TIMERS=y
+ #CONFIG_SYSVIPC=y
+ #CONFIG_SYSVIPC_SYSCTL=y
+ 
+-# Cgroup v1 controllers
+-CONFIG_CGROUP_FREEZER=y
+-CONFIG_CGROUP_DEVICE=y
+-
+ # Checkpoint / restore + diagnostics
+ CONFIG_CHECKPOINT_RESTORE=y
+ #CONFIG_FHANDLE=y
+@@ -53,13 +42,49 @@ CONFIG_UNIX_DIAG=y
+ CONFIG_PACKET_DIAG=y
+ CONFIG_NETLINK_DIAG=y
+ 
+-# Networking
++# Networking, Bridge & Tunneling (Lindroid + Waydroid)
++CONFIG_BRIDGE=y
++CONFIG_BRIDGE_NETFILTER=y
++CONFIG_VETH=y
+ CONFIG_MACVLAN=y
++CONFIG_MACVTAP=y
+ CONFIG_VLAN_8021Q=y
++CONFIG_TUN=y
++CONFIG_IP_ADVANCED_ROUTER=y
++CONFIG_IP_MULTIPLE_TABLES=y
++CONFIG_IP_ROUTE_MULTIPATH=y
++CONFIG_IPV6=y
+ 
+-# Netfilter
+-CONFIG_NETFILTER_XT_TARGET_CHECKSUM=y
++# Netfilter, NAT & Masquerade (IPv4 + IPv6 + nftables)
++CONFIG_NETFILTER=y
++CONFIG_NETFILTER_ADVANCED=y
++CONFIG_NF_CONNTRACK=y
++CONFIG_NF_NAT=y
++CONFIG_NF_NAT_IPV4=y
++CONFIG_NF_TABLES=y
++CONFIG_NF_TABLES_INET=y
++CONFIG_NFT_NAT=y
++CONFIG_NFT_MASQ=y
++CONFIG_NFT_COMPAT=y
++CONFIG_IP_NF_IPTABLES=y
++CONFIG_IP_NF_FILTER=y
++CONFIG_IP_NF_TARGET_REJECT=y
++CONFIG_IP_NF_NAT=y
++CONFIG_IP_NF_TARGET_MASQUERADE=y
++CONFIG_IP_NF_MANGLE=y
++CONFIG_IP6_NF_IPTABLES=y
++CONFIG_IP6_NF_FILTER=y
++#CONFIG_IP6_NF_NAT=y
+ CONFIG_IP6_NF_TARGET_MASQUERADE=y
++CONFIG_NETFILTER_XT_NAT=y
++CONFIG_NETFILTER_XT_TARGET_MASQUERADE=y
++CONFIG_NETFILTER_XT_TARGET_CHECKSUM=y
++CONFIG_NETFILTER_XT_MATCH_COMMENT=y
++CONFIG_NETFILTER_XT_MATCH_STATE=y
++CONFIG_NETFILTER_XT_MATCH_CONNTRACK=y
++CONFIG_NETFILTER_XT_MATCH_ADDRTYPE=y
+ 
+ # for WiFi error
+ CONFIG_RELAY=y
++
++CONFIG_DRM_LINDROID_EVDI=y
+diff --git a/drivers/Kconfig b/drivers/Kconfig
+index dcecc9f6e33f..5957ab440d46 100644
+--- a/drivers/Kconfig
++++ b/drivers/Kconfig
+@@ -235,4 +235,6 @@ source "drivers/interconnect/Kconfig"
+ source "drivers/counter/Kconfig"
+ 
+ source "drivers/most/Kconfig"
++
++source "drivers/lindroid-drm/Kconfig"
+ endmenu
+diff --git a/drivers/Makefile b/drivers/Makefile
+index 576228037718..f833e6003685 100644
+--- a/drivers/Makefile
++++ b/drivers/Makefile
+@@ -189,3 +189,4 @@ obj-$(CONFIG_GNSS)		+= gnss/
+ obj-$(CONFIG_INTERCONNECT)	+= interconnect/
+ obj-$(CONFIG_COUNTER)		+= counter/
+ obj-$(CONFIG_MOST)		+= most/
++obj-y 				+= lindroid-drm/
+diff --git a/drivers/gpu/msm/adreno_compat.c b/drivers/gpu/msm/adreno_compat.c
+index fb04e94ce4fc..8131f503fc8d 100644
+--- a/drivers/gpu/msm/adreno_compat.c
++++ b/drivers/gpu/msm/adreno_compat.c
+@@ -165,7 +165,7 @@ static long adreno_ioctl_perfcounter_read_compat(
+ 	 * not permitted.
+ 	 */
+ 	if (!adreno_dev->perfcounter)
+-		return -EPERM;
++		return 0;
+ 
+ 	read.reads = (struct kgsl_perfcounter_read_group __user *)
+ 		(uintptr_t)read32->reads;
+diff --git a/drivers/gpu/msm/adreno_ioctl.c b/drivers/gpu/msm/adreno_ioctl.c
+index 24c8014f620d..b89179eb5e2b 100644
+--- a/drivers/gpu/msm/adreno_ioctl.c
++++ b/drivers/gpu/msm/adreno_ioctl.c
+@@ -140,7 +140,7 @@ static long adreno_ioctl_perfcounter_read(struct kgsl_device_private *dev_priv,
+ 	 * not permitted.
+ 	 */
+ 	if (!adreno_dev->perfcounter)
+-		return -EPERM;
++		return 0;
+ 
+ 	return (long) adreno_perfcounter_read_group(adreno_dev, read->reads,
+ 		read->count);
+diff --git a/drivers/gpu/msm/kgsl.c b/drivers/gpu/msm/kgsl.c
+index 5af6a269a6d8..ce4e2d2507f7 100644
+--- a/drivers/gpu/msm/kgsl.c
++++ b/drivers/gpu/msm/kgsl.c
+@@ -3320,6 +3320,9 @@ static int verify_secure_access(struct kgsl_device *device,
+ 	uint32_t nelems = 0;
+ 	int i;
+ 
++	if (!secure)
++		return 0;
++
+ 	if (mem_buf_dma_buf_copy_vmperm(dmabuf, (int **)&vmid_list,
+ 		(int **)&perms_list, (int *)&nelems)) {
+ 		dev_info(device->dev, "Skipped access check\n");
+diff --git a/drivers/lindroid-drm b/drivers/lindroid-drm
+new file mode 160000
+index 000000000000..f091d8ad8537
+--- /dev/null
++++ b/drivers/lindroid-drm
+@@ -0,0 +1 @@
++Subproject commit f091d8ad85373d588ea03b70b602f8337b386455
+-- 
+2.34.1
+

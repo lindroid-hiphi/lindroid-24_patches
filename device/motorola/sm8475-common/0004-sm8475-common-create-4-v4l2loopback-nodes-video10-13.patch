@@ -1,0 +1,21 @@
+From 511491a2ff13c9b3637c1955678b31dad36333b4 Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Sun, 22 Nov 2026 09:40:50 -0600
+Subject: [PATCH] sm8475-common: create 4 v4l2loopback nodes (video10-13) with
+ 4 buffers
+
+Change-Id: I2d4d79d07013d27854d0e0dfbd6dd95a17694d94
+---
+ modules.options | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/modules.options b/modules.options
+index 700375b..999b851 100644
+--- a/modules.options
++++ b/modules.options
+@@ -1 +1 @@
+-options v4l2loopback devices=2 exclusive_caps=1,1 video_nr=10,11 card_label="Lindroid Rear Camera,Lindroid Front Camera"
++options v4l2loopback devices=4 exclusive_caps=1,1,1,1 max_buffers=4 video_nr=10,11,12,13 card_label="Lindroid Rear Camera,Lindroid Front Camera,Waydroid Rear Camera,Waydroid Front Camera"
+-- 
+2.34.1
+

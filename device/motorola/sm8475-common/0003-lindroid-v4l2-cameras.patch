@@ -1,0 +1,56 @@
+From 0944cd647d3153291875e9e631a9189e006c052e Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Fri, 20 Nov 2026 12:44:00 -0600
+Subject: [PATCH] lindroid: v4l2 cameras
+
+Change-Id: If74fe38e0b5a6d10b74380c34dc1d517023e10d5
+---
+ common.mk       | 4 ++++
+ modules.load    | 1 +
+ modules.options | 1 +
+ sm8475.mk       | 4 ++++
+ 4 files changed, 10 insertions(+)
+ create mode 100644 common.mk
+ create mode 100644 modules.options
+
+diff --git a/common.mk b/common.mk
+new file mode 100644
+index 0000000..f086d2a
+--- /dev/null
++++ b/common.mk
+@@ -0,0 +1,4 @@
++
++# V4L2 loopback module parameters for Lindroid/Waydroid cameras
++PRODUCT_COPY_FILES += \
++    $(LOCAL_PATH)/modules.options:$(TARGET_COPY_OUT_VENDOR_DLKM)/lib/modules/modules.options
+diff --git a/modules.load b/modules.load
+index 1763764..69fa8bd 100644
+--- a/modules.load
++++ b/modules.load
+@@ -312,3 +312,4 @@ mmi_stow.ko
+ moto_mm.ko
+ moto_swap.ko
+ gpio_keys.ko
++v4l2loopback.ko
+diff --git a/modules.options b/modules.options
+new file mode 100644
+index 0000000..700375b
+--- /dev/null
++++ b/modules.options
+@@ -0,0 +1 @@
++options v4l2loopback devices=2 exclusive_caps=1,1 video_nr=10,11 card_label="Lindroid Rear Camera,Lindroid Front Camera"
+diff --git a/sm8475.mk b/sm8475.mk
+index 2aae433..112b1d7 100644
+--- a/sm8475.mk
++++ b/sm8475.mk
+@@ -417,3 +417,7 @@ PRODUCT_COPY_FILES += \
+ 
+ # Inherit from vendor blobs
+ $(call inherit-product, vendor/motorola/sm8475-common/sm8475-common-vendor.mk)
++
++# V4L2 loopback module parameters for Lindroid/Waydroid cameras
++PRODUCT_COPY_FILES += \
++    $(LOCAL_PATH)/modules.options:$(TARGET_COPY_OUT_VENDOR_DLKM)/lib/modules/modules.options
+-- 
+2.34.1
+

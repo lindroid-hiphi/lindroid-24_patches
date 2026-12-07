@@ -1,0 +1,26 @@
+From f563a92bc7236f9a20a4a900284fbf79b002c3b3 Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Fri, 27 Nov 2026 16:24:51 -0600
+Subject: [PATCH] block motorola.hardware.camera.desktop@2.0-service blob as it
+ interferes with lindroid
+
+Change-Id: I03ec79fb177bb0cfeebb0ce5694f9077e4203f05
+---
+ sm8475-common-vendor.mk | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/sm8475-common-vendor.mk b/sm8475-common-vendor.mk
+index 1bb2c26..ce232ad 100644
+--- a/sm8475-common-vendor.mk
++++ b/sm8475-common-vendor.mk
+@@ -846,7 +846,6 @@ PRODUCT_PACKAGES += \
+     android.hardware.gatekeeper@1.0-service-qti \
+     android.hardware.keymaster@4.1-service-qti \
+     android.hardware.security.keymint-service-qti \
+-    motorola.hardware.camera.desktop@2.0-service \
+     qconfigservice \
+     qcrilNrd \
+     vendor.display.color@1.0-service \
+-- 
+2.34.1
+

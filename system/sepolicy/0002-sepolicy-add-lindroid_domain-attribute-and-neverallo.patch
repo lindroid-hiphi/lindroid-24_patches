@@ -1,0 +1,156 @@
+From 13c2328f900e85a33b07536a5e9a193673bfc025 Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Tue, 24 Nov 2026 08:27:00 -0600
+Subject: [PATCH] sepolicy: add lindroid_domain attribute and neverallow
+ carve-outs for perspectived
+
+Change-Id: I81834f9efea78ad24dfbea7566e80d0a080c2d0b
+---
+ private/bpfdomain.te  |  1 +
+ private/bpfloader.te  |  2 +-
+ private/coredomain.te |  2 ++
+ private/domain.te     | 11 +++++++----
+ private/shell.te      |  4 ++++
+ 5 files changed, 15 insertions(+), 5 deletions(-)
+
+diff --git a/private/bpfdomain.te b/private/bpfdomain.te
+index 6589e8fa2..769a02877 100644
+--- a/private/bpfdomain.te
++++ b/private/bpfdomain.te
+@@ -7,6 +7,7 @@ neverallow {
+   -netutils_wrapper
+   -network_stack
+   -system_server
++  -lindroid_domain
+ } self:global_capability_class_set { net_admin net_raw };
+ 
+ # any domain which uses bpf is a bpfdomain
+diff --git a/private/bpfloader.te b/private/bpfloader.te
+index af4920c99..ddc7bd15b 100644
+--- a/private/bpfloader.te
++++ b/private/bpfloader.te
+@@ -69,7 +69,7 @@ neverallow { domain -bpfloader -gpuservice -lmkd                    -netd -netut
+ neverallow { domain -bpfloader } bpffs_type:lnk_file ~read;
+ neverallow { domain -bpfdomain } bpffs_type:lnk_file read;
+ 
+-neverallow { domain -bpfloader } *:bpf prog_load;
++neverallow { domain -bpfloader -lindroid_domain } *:bpf prog_load;
+ neverallow { domain -bpfdomain } *:bpf { map_create map_read map_write prog_run };
+ 
+ # 'fs_bpf_loader' is for internal use of the BpfLoader oneshot boot time process.
+diff --git a/private/coredomain.te b/private/coredomain.te
+index 7defa0063..b5e864e55 100644
+--- a/private/coredomain.te
++++ b/private/coredomain.te
+@@ -148,6 +148,7 @@ full_treble_only(`
+     coredomain
+     -init
+     -vold
++    -lindroid_domain
+   } proc:file no_rw_file_perms;
+ 
+   # /sys
+@@ -158,6 +159,7 @@ full_treble_only(`
+     -ueventd
+     is_flag_enabled(RELEASE_AVF_ENABLE_DEVICE_ASSIGNMENT, `-vfio_handler')
+     -vold
++    -lindroid_domain
+   } sysfs:file no_rw_file_perms;
+ 
+   # /dev
+diff --git a/private/domain.te b/private/domain.te
+index 27acb87a9..5c7e4000f 100644
+--- a/private/domain.te
++++ b/private/domain.te
+@@ -653,6 +653,7 @@ neverallow {
+   -vold
+   -apexd
+   -recovery
++  -lindroid_domain
+ } self:global_capability_class_set mknod;
+ 
+ # No process can map low memory (< CONFIG_LSM_MMAP_MIN_ADDR).
+@@ -763,7 +764,7 @@ neverallow { domain userdebug_or_eng(`-overlay_remounter') } *:{ blk_file chr_fi
+ 
+ # Don't allow raw read/write/open access to generic devices.
+ # Rather force a relabel to a more specific type.
+-neverallow domain device:chr_file { open read write };
++neverallow { domain -lindroid_domain } device:chr_file { open read write };
+ 
+ # Files from cache should never be executed
+ neverallow domain { cache_file cache_backup_file cache_private_backup_file cache_recovery_file }:file execute;
+@@ -1568,7 +1569,7 @@ neverallow * ~{ system_file_type vendor_file_type rootfs system_dlkm_file_type }
+ 
+ # Only allow filesystem caps to be set at build time. Runtime changes
+ # to filesystem capabilities are not permitted.
+-neverallow * self:global_capability_class_set setfcap;
++neverallow { domain -lindroid_domain } self:global_capability_class_set setfcap;
+ 
+ # Enforce AT_SECURE for executing crash_dump.
+ neverallow domain crash_dump:process noatsecure;
+@@ -1949,6 +1950,7 @@ neverallow {
+     -appdomain # for oemfs
+     -bootanim # for oemfs
+     -recovery # for /tmp/update_binary in tmpfs
++    -lindroid_domain
+ } { fs_type -rootfs }:file execute;
+ 
+ #
+@@ -2352,6 +2354,7 @@ neverallow {
+   -kernel
+   -bpfloader
+   -uprobestats
++  -lindroid_domain
+ } self:capability2 perfmon;
+ 
+ # respect system_app sandboxes
+@@ -2380,8 +2383,8 @@ neverallow { domain -init } kcmdlinectrl:process { dyntransition transition };
+ # For now, don't allow processes other than gmscore to access /data/misc_ce/<userid>/checkin
+ neverallow { domain -gmscore_app -init -vold_prepare_subdirs } checkin_data_file:{dir file} *;
+ 
+-neverallow { domain -dexopt_chroot_setup -init } proc:{ file dir } mounton;
+-neverallow { domain -dexopt_chroot_setup -init -zygote } proc_type:{ file dir } mounton;
++neverallow { domain -dexopt_chroot_setup -init -lindroid_domain } proc:{ file dir } mounton;
++neverallow { domain -dexopt_chroot_setup -init -zygote -lindroid_domain } proc_type:{ file dir } mounton;
+ 
+ # Only init/vendor are allowed to write sysfs_pgsize_migration;
+ # ueventd needs write access to all sysfs files.
+diff --git a/private/shell.te b/private/shell.te
+index 5d3cabc39..cc16bedd2 100644
+--- a/private/shell.te
++++ b/private/shell.te
+@@ -612,6 +612,7 @@ neverallow {
+   userdebug_or_eng(`-virtualizationmanager_domain')
+   userdebug_or_eng(`-virtualizationservice')
+   userdebug_or_eng(`-crosvm_domain')
++  -lindroid_domain
+ } shell_data_file:file open;
+ 
+ # In addition to the symlink reading restrictions above, restrict
+@@ -630,6 +631,7 @@ neverallow {
+   -init
+   -shell
+   -vold
++  -lindroid_domain
+ } shell_data_file:dir no_w_dir_perms;
+ 
+ # Restrict direct open access to shell owned directories. This ensures that
+@@ -647,6 +649,7 @@ neverallow {
+   -simpleperf_app_runner
+   -system_server # why?
+   userdebug_or_eng(`-uncrypt')
++  -lindroid_domain
+ } shell_data_file:dir open;
+ 
+ # Restrict search access to /data/local/tmp directories. This ensures that
+@@ -666,6 +669,7 @@ neverallow {
+   userdebug_or_eng(`-uncrypt')
+   userdebug_or_eng(`-virtualizationmanager_domain')
+   userdebug_or_eng(`-crosvm_domain')
++  -lindroid_domain
+ } shell_data_file:dir search;
+ 
+ # Restrict execute from /data/local/tmp directories. This directory contains
+-- 
+2.34.1
+

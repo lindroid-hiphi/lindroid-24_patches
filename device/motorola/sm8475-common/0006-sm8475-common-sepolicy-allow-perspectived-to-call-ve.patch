@@ -1,0 +1,23 @@
+From a2ac85c21e06b96fdd214783a7de6517f47615d3 Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Tue, 24 Nov 2026 08:54:36 -0600
+Subject: [PATCH] sm8475-common: sepolicy: allow perspectived to call vendor
+ QSPM HAL
+
+Change-Id: I4fccf2c58e65f79969e40949268962f7eee0ef41
+---
+ sepolicy/private/perspectived.te | 2 ++
+ 1 file changed, 2 insertions(+)
+ create mode 100644 sepolicy/private/perspectived.te
+
+diff --git a/sepolicy/private/perspectived.te b/sepolicy/private/perspectived.te
+new file mode 100644
+index 0000000..1acde2c
+--- /dev/null
++++ b/sepolicy/private/perspectived.te
+@@ -0,0 +1,2 @@
++# Allow Lindroid container Mesa/Qt apps to query QSPM HAL over HwBinder
++hal_client_domain(perspectived, vendor_hal_qspmhal)
+-- 
+2.34.1
+

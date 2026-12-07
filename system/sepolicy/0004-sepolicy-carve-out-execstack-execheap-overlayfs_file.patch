@@ -1,0 +1,48 @@
+From a1549d25ddaafb09e8b379a0d14a4b05208fc4d6 Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Tue, 24 Nov 2026 09:20:03 -0600
+Subject: [PATCH] sepolicy: carve out execstack/execheap, overlayfs_file
+ execute, and binfmt_miscfs for lindroid_domain
+
+Change-Id: I60a054cfeb1f969a36ac3e300b5dfcf0e481603d
+---
+ private/coredomain.te | 1 +
+ private/domain.te     | 3 ++-
+ 2 files changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/private/coredomain.te b/private/coredomain.te
+index b5e864e55..dc355cffd 100644
+--- a/private/coredomain.te
++++ b/private/coredomain.te
+@@ -244,6 +244,7 @@ full_treble_only(`
+   neverallow {
+     coredomain
+     -init
++    -lindroid_domain
+   }{ usbfs binfmt_miscfs }:file no_rw_file_perms;
+ 
+   # dmabuf heaps
+diff --git a/private/domain.te b/private/domain.te
+index 5c7e4000f..8f030d825 100644
+--- a/private/domain.te
++++ b/private/domain.te
+@@ -1407,7 +1407,7 @@ neverallow {
+ # Do not allow making the stack or heap executable.
+ # We would also like to minimize execmem but it seems to be
+ # required by some device-specific service domains.
+-neverallow * self:process { execstack execheap };
++neverallow { domain -lindroid_domain } self:process { execstack execheap };
+ 
+ # Do not allow the introduction of new execmod rules. Text relocations
+ # and modification of executable pages are unsafe.
+@@ -2047,6 +2047,7 @@ neverallow {
+   domain
+   -appdomain
+   userdebug_or_eng(`-overlay_remounter')
++  -lindroid_domain
+ } {
+   data_file_type
+   -apex_art_data_file
+-- 
+2.34.1
+

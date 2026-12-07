@@ -1,0 +1,69 @@
+From 5a31fd1364b229312901000acc77dcb2e65c7d4c Mon Sep 17 00:00:00 2001
+From: TheKit <nekit1000@gmail.com>
+Date: Fri, 21 Apr 2023 10:35:49 +0500
+Subject: [PATCH] (halium) disable GWP-ASan and use emulated TLS in libc by
+ default
+
+Building locale.cpp with platform TLS and disabled direct TLS slot
+usage in earlier patch breaks linker compiled as static binary.
+
+Change-Id: Id32a4b6624940f3130b1200bb4b2ef836130876b
+---
+ libc/Android.bp                   |  3 +++
+ libc/bionic/gwp_asan_wrappers.cpp | 19 +++++++++++++++++++
+ 2 files changed, 22 insertions(+)
+
+diff --git a/libc/Android.bp b/libc/Android.bp
+index 2c96ccd82..3863cfe39 100644
+--- a/libc/Android.bp
++++ b/libc/Android.bp
+@@ -39,6 +39,9 @@ libc_common_flags = [
+     // __dso_handle needs to have default visibility on ARM32. See b/73485611.
+     "-Wexit-time-destructors",
+ 
++    // Halium: ELF TLS currently breaks libhybris, so disable it
++    "-femulated-tls",
++
+     // We know clang does a lot of harm by rewriting what we've said, and sadly
+     // never see any good it does, so let's just ask it to do what we say...
+     // (The specific motivating example was clang turning a loop that would only
+diff --git a/libc/bionic/gwp_asan_wrappers.cpp b/libc/bionic/gwp_asan_wrappers.cpp
+index 896f2d8c9..2293e68f1 100644
+--- a/libc/bionic/gwp_asan_wrappers.cpp
++++ b/libc/bionic/gwp_asan_wrappers.cpp
+@@ -55,6 +55,7 @@
+ #include "bionic/malloc_common_dynamic.h"
+ #endif  // LIBC_STATIC
+ 
++#ifdef DISABLED_FOR_HYBRIS_SUPPORT
+ static gwp_asan::GuardedPoolAllocator GuardedAlloc;
+ static const MallocDispatch* prev_dispatch;
+ 
+@@ -507,6 +508,24 @@ bool DispatchIsGwpAsan(const MallocDispatch* dispatch) {
+   return dispatch == &gwp_asan_dispatch;
+ }
+ 
++#else // DISABLED_FOR_HYBRIS_SUPPORT
++
++bool MaybeInitGwpAsanFromLibc(libc_globals* /*globals*/) {
++  return false;
++}
++
++bool MaybeInitGwpAsan(libc_globals* /*globals*/, const android_mallopt_gwp_asan_options_t& /*force_init*/) {
++  return false;
++}
++
++bool DispatchIsGwpAsan(const MallocDispatch* /*dispatch*/) {
++  return false;
++}
++
++bool GwpAsanInitialized = false;
++
++#endif // DISABLED_FOR_HYBRIS_SUPPORT
++
+ bool EnableGwpAsan(const android_mallopt_gwp_asan_options_t& options) {
+   if (GwpAsanInitialized) {
+     return true;
+-- 
+2.34.1
+

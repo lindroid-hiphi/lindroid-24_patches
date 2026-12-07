@@ -1,0 +1,92 @@
+From 246de079e6cd6b501bf43fbb6048e02c239dec5e Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Thu, 19 Nov 2026 17:27:46 -0600
+Subject: [PATCH] lindroid-24: tls_hooks
+
+Change-Id: I57efb62fac7f50c33f22c685f848f71b865e836b
+---
+ libc/bionic/pthread_internal.h | 21 +++++++++++++++++++--
+ libc/hybris_support.c          |  7 ++++++-
+ libc/libc.map.txt              |  2 +-
+ 3 files changed, 26 insertions(+), 4 deletions(-)
+
+diff --git a/libc/bionic/pthread_internal.h b/libc/bionic/pthread_internal.h
+index 722c761a6..d0a61fbcc 100644
+--- a/libc/bionic/pthread_internal.h
++++ b/libc/bionic/pthread_internal.h
+@@ -30,6 +30,7 @@
+ 
+ #include <pthread.h>
+ #include <stdatomic.h>
++#include <sys/mman.h>
+ 
+ #if __has_feature(hwaddress_sanitizer)
+ #include <sanitizer/hwasan_interface.h>
+@@ -228,11 +229,27 @@ static inline __always_inline bionic_tcb* __get_bionic_tcb() {
+ 
+ // Make __get_thread() inlined for performance reason. See http://b/19825434.
+ static inline __always_inline pthread_internal_t* __get_thread() {
+-  return static_cast<pthread_internal_t*>(__get_tls_hooks()[TLS_SLOT_THREAD_ID]);
++  void** tls = __get_tls_hooks();
++  pthread_internal_t* thread = static_cast<pthread_internal_t*>(tls[TLS_SLOT_THREAD_ID]);
++  if (__predict_false(thread == nullptr && tls != __get_tls_internal())) {
++    thread = static_cast<pthread_internal_t*>(
++        mmap(nullptr, sizeof(pthread_internal_t), PROT_READ | PROT_WRITE,
++             MAP_PRIVATE | MAP_ANONYMOUS, -1, 0));
++    tls[TLS_SLOT_THREAD_ID] = thread;
++  }
++  return thread;
+ }
+ 
+ static inline __always_inline bionic_tls& __get_bionic_tls() {
+-  return *static_cast<bionic_tls*>(__get_tls_hooks()[TLS_SLOT_BIONIC_TLS]);
++  void** tls = __get_tls_hooks();
++  bionic_tls* b_tls = static_cast<bionic_tls*>(tls[TLS_SLOT_BIONIC_TLS]);
++  if (__predict_false(b_tls == nullptr)) {
++    b_tls = static_cast<bionic_tls*>(
++        mmap(nullptr, sizeof(bionic_tls), PROT_READ | PROT_WRITE,
++             MAP_PRIVATE | MAP_ANONYMOUS, -1, 0));
++    tls[TLS_SLOT_BIONIC_TLS] = b_tls;
++  }
++  return *b_tls;
+ }
+ 
+ static inline __always_inline TlsDtv* __get_tcb_dtv(bionic_tcb* tcb) {
+diff --git a/libc/hybris_support.c b/libc/hybris_support.c
+index 2784c85ec..4f5f58788 100644
+--- a/libc/hybris_support.c
++++ b/libc/hybris_support.c
+@@ -1,4 +1,9 @@
+-void** __get_tls_hooks(void) {
+ #include "platform/bionic/tls_internal.h"
++
++void** __get_tls(void) {
++  return __get_tls_internal();
++}
++
++void** __get_tls_hooks(void) {
+   return __get_tls_internal();
+ }
+diff --git a/libc/libc.map.txt b/libc/libc.map.txt
+index 7f5016438..96d9f69cc 100644
+--- a/libc/libc.map.txt
++++ b/libc/libc.map.txt
+@@ -40,6 +40,7 @@ LIBC {
+     __fsetlocking; # introduced=23
+     __fstatfs64; # arm x86
+     __fwritable; # introduced=23
++    __get_tls; # arm arm64 x86 introduced=21
+     __get_tls_hooks; # arm arm64 x86 introduced=21
+     __get_h_errno;
+     __getcpu; # arm x86
+@@ -1736,7 +1737,6 @@ LIBC_PRIVATE {
+     __gedf2; # arm
+     __gesf2; # arm
+     __get_thread; # arm x86
+-    __get_tls; # arm x86
+     __getdents64; # arm x86
+     __gnu_ldivmod_helper; # arm
+     __gnu_uldivmod_helper; # arm
+-- 
+2.34.1
+

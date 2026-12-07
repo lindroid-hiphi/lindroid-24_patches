@@ -1,0 +1,57 @@
+From 8af1874ef84c0bea03ba92bfcbbcbb366811c33c Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Tue, 24 Nov 2026 11:27:58 -0600
+Subject: [PATCH] sepolicy: carve out sysfs_devices_cs_etm, debugfs remount,
+ proc_kallsyms, and dmabuf heaps for lindroid_domain
+
+Change-Id: I6e8fdd3b0bf4babf13a3afd31181e840f5eab48a
+---
+ private/coredomain.te | 1 +
+ private/domain.te     | 5 +++--
+ 2 files changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/private/coredomain.te b/private/coredomain.te
+index dc355cffd..dcb89b0d0 100644
+--- a/private/coredomain.te
++++ b/private/coredomain.te
+@@ -252,6 +252,7 @@ full_treble_only(`
+     coredomain
+     -init
+     -ueventd
++    -lindroid_domain
+   }{
+     dmabuf_heap_device_type
+     -dmabuf_system_heap_device
+diff --git a/private/domain.te b/private/domain.te
+index 8f030d825..f27e165c0 100644
+--- a/private/domain.te
++++ b/private/domain.te
+@@ -2120,7 +2120,7 @@ neverallow {
+ 
+ enforce_debugfs_restriction(`
+   neverallow {
+-    domain userdebug_or_eng(`-init')
++    domain userdebug_or_eng(`-init') -lindroid_domain
+   } { debugfs_type -debugfs_tracing_debug }:filesystem { mount remount relabelfrom relabelto };
+ ')
+ 
+@@ -2320,6 +2320,7 @@ neverallow {
+   -traced_perf
+   userdebug_or_eng(`-profcollectd')
+   userdebug_or_eng(`-simpleperf_boot')
++  -lindroid_domain
+ } proc_kallsyms:file *;
+ 
+ # debugfs_kcov type is not included in this neverallow statement since the KCOV
+@@ -2344,7 +2345,7 @@ enforce_debugfs_restriction(`
+ ')
+ 
+ # Restrict write access to etm sysfs interface.
+-neverallow { domain -ueventd -vendor_init } sysfs_devices_cs_etm:file no_w_file_perms;
++neverallow { domain -ueventd -vendor_init -lindroid_domain } sysfs_devices_cs_etm:file no_w_file_perms;
+ 
+ # Restrict CAP_PERFMON.
+ neverallow {
+-- 
+2.34.1
+

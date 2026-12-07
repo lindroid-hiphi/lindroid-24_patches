@@ -1,0 +1,89 @@
+From c770ff94ea0554ed2f8627c042baf5950b872d68 Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Mon, 23 Nov 2026 21:35:55 -0600
+Subject: [PATCH] sepolicy: add lindroid_domain attribute and neverallow
+ carve-outs for perspectived
+
+Change-Id: I359fbc2d74b38bb50d1c75910beac39631f90d33
+---
+ private/domain.te                 |  6 +++++-
+ private/hal_graphics_allocator.te | 12 ++++++++++--
+ 2 files changed, 15 insertions(+), 3 deletions(-)
+
+diff --git a/private/domain.te b/private/domain.te
+index 7d5869e16..27acb87a9 100644
+--- a/private/domain.te
++++ b/private/domain.te
+@@ -642,7 +642,7 @@ neverallowxperm domain domain:socket_class_set ioctl { SIOCATMARK };
+ neverallowxperm * devpts:chr_file ioctl TIOCSTI;
+ 
+ # Do not allow any domain other than init to create unlabeled files.
+-neverallow { domain -init -recovery } unlabeled:dir_file_class_set create;
++neverallow { domain -init -recovery -lindroid_domain } unlabeled:dir_file_class_set create;
+ 
+ # Limit device node creation to these allowed domains.
+ neverallow {
+@@ -1732,6 +1732,7 @@ neverallow {
+   userdebug_or_eng(`-simpleperf_boot')
+   -storaged
+   -system_server
++  -lindroid_domain
+ } self:global_capability_class_set sys_ptrace;
+ 
+ # Limit ability to generate hardware unique device ID attestations to priv_app_alls
+@@ -1959,6 +1960,7 @@ neverallow {
+ #
+ neverallow {
+     domain
++  -lindroid_domain
+     -appdomain
+     with_asan(`-asan_extract')
+     -shell
+@@ -2078,6 +2080,7 @@ define(`dac_override_allowed', `{
+   zygote
+   zygote_next
+   userdebug_or_eng(`overlay_remounter')
++  lindroid_domain
+ }')
+ neverallow ~dac_override_allowed self:global_capability_class_set dac_override;
+ # Since the kernel checks dac_read_search before dac_override, domains that
+@@ -2106,6 +2109,7 @@ neverallow {
+     -vold
+     -zygote
+     userdebug_or_eng(`-overlay_remounter')
++    -lindroid_domain
+ } { fs_type
+     -sdcard_type
+     -fusefs_type
+diff --git a/private/hal_graphics_allocator.te b/private/hal_graphics_allocator.te
+index 72a3a97f5..56605d6b3 100644
+--- a/private/hal_graphics_allocator.te
++++ b/private/hal_graphics_allocator.te
+@@ -1,7 +1,11 @@
+ # HwBinder IPC from client to server
+ binder_call(hal_graphics_allocator_client, hal_graphics_allocator_server)
+ 
+-hal_attribute_hwservice(hal_graphics_allocator, hal_graphics_allocator_hwservice)
++allow hal_graphics_allocator_client hal_graphics_allocator_hwservice:hwservice_manager find;
++add_hwservice(hal_graphics_allocator_server, hal_graphics_allocator_hwservice)
++build_test_only(`
++  neverallow { domain -hal_graphics_allocator_client -hal_graphics_allocator_server -lindroid_domain } hal_graphics_allocator_hwservice:hwservice_manager find;
++')
+ allow hal_graphics_allocator_client hal_graphics_mapper_hwservice:hwservice_manager find;
+ allow hal_graphics_allocator_client hal_graphics_mapper_service:service_manager find;
+ allow hal_graphics_allocator_client same_process_hal_file:file { execute read open getattr map };
+@@ -16,6 +20,10 @@ allow hal_graphics_allocator dmabuf_system_secure_heap_device:chr_file r_file_pe
+ allow hal_graphics_allocator self:global_capability_class_set sys_nice;
+ 
+ # IAllocator stable-aidl
+-hal_attribute_service(hal_graphics_allocator, hal_graphics_allocator_service)
++allow hal_graphics_allocator_client hal_graphics_allocator_service:service_manager find;
++add_service(hal_graphics_allocator_server, hal_graphics_allocator_service)
++build_test_only(`
++  neverallow { domain -hal_graphics_allocator_client -hal_graphics_allocator_server -lindroid_domain -shell -atrace -traceur_app -system_app } hal_graphics_allocator_service:service_manager find;
++')
+ binder_call(hal_graphics_allocator_server, servicemanager)
+ binder_call(hal_graphics_allocator_client, servicemanager)
+-- 
+2.34.1
+

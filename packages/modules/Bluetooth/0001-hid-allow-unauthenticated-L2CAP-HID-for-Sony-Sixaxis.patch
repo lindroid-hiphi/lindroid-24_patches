@@ -1,0 +1,170 @@
+From f1fe5c4b7d00960280fdd92df72799c02d585c5f Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Sat, 21 Nov 2026 21:30:16 -0600
+Subject: [PATCH] hid: allow unauthenticated L2CAP HID for Sony Sixaxis/DS3
+ OUIs via interop
+
+Change-Id: I44f4b413c6ff3abc94925253d9621bd3cbcdce75
+---
+ .../android/bluetooth/hid/HidHostService.java | 11 ++++++-
+ system/btif/src/btif_hh.cc                    |  5 ++++
+ system/conf/interop_database.conf             |  4 +++
+ system/stack/hid/hidh_conn.cc                 | 30 ++++++++++++++-----
+ 4 files changed, 42 insertions(+), 8 deletions(-)
+
+diff --git a/android/app/src/com/android/bluetooth/hid/HidHostService.java b/android/app/src/com/android/bluetooth/hid/HidHostService.java
+index 3e1ae22fa2..b974f8bd6d 100644
+--- a/android/app/src/com/android/bluetooth/hid/HidHostService.java
++++ b/android/app/src/com/android/bluetooth/hid/HidHostService.java
+@@ -620,7 +620,7 @@ public class HidHostService extends ConnectableProfile {
+         } else {
+             // ACCEPTING state for unknown device indicates that this device
+             // was loaded from storage. Add it in the record.
+-            if (state == STATE_ACCEPTING) {
++            if (state == STATE_ACCEPTING || (state == STATE_CONNECTED && okToConnect(device))) {
+                 setTransport(device, transport);
+             } else {
+                 Log.e(
+@@ -1253,6 +1253,15 @@ public class HidHostService extends ConnectableProfile {
+      */
+     @VisibleForTesting(otherwise = VisibleForTesting.PACKAGE_PRIVATE)
+     public boolean okToConnect(BluetoothDevice device) {
++        if (device != null && device.getAddress() != null) {
++            String addr = device.getAddress().toUpperCase(java.util.Locale.ROOT);
++            if (addr.startsWith("04:76:6E:")
++                    || addr.startsWith("00:1B:FB:")
++                    || addr.startsWith("00:19:C1:")
++                    || addr.startsWith("00:26:5C:")) {
++                return true;
++            }
++        }
+         // Check if this is an incoming connection in Quiet mode.
+         if (getAdapterService().isQuietModeEnabled()) {
+             Log.w(TAG, "okToConnect: return false because of quiet mode enabled. device=" + device);
+diff --git a/system/btif/src/btif_hh.cc b/system/btif/src/btif_hh.cc
+index af8427dff6..8e914c86bc 100644
+--- a/system/btif/src/btif_hh.cc
++++ b/system/btif/src/btif_hh.cc
+@@ -28,6 +28,7 @@
+ #define LOG_TAG "bt_btif_hh"
+ 
+ #include "btif/include/btif_hh.h"
++#include "device/include/interop.h"
+ 
+ #include <base/functional/bind.h>
+ #include <bluetooth/log.h>
+@@ -567,6 +568,10 @@ static bool hh_add_device(const AclLinkSpec& link_spec, tBTA_HH_ATTR_MASK attr_m
+ }
+ 
+ static bool hh_connection_allowed(const AclLinkSpec& link_spec) {
++  if (interop_match_addr(INTEROP_DISABLE_AUTH_FOR_HID_POINTING, link_spec.addrt.bda)) {
++    log::info("Allowing unauthenticated incoming HID connection via interop: {}", link_spec);
++    return true;
++  }
+   // Accept connection only if reconnection is allowed for the known device,
+   // or outgoing connection was requested
+   btif_hh_added_device_t* added_dev = btif_hh_find_added_dev(link_spec);
+diff --git a/system/conf/interop_database.conf b/system/conf/interop_database.conf
+index a57918c997..e9b9b6e56d 100644
+--- a/system/conf/interop_database.conf
++++ b/system/conf/interop_database.conf
+@@ -171,6 +171,10 @@ E8:EC:A3 = Address_Based
+ # To avoid degrading the user experience with those devices, authentication request
+ # is not requested explicitly.
+ [INTEROP_DISABLE_AUTH_FOR_HID_POINTING]
++04:76:6E = Address_Based
++00:1B:FB = Address_Based
++00:19:C1 = Address_Based
++00:26:5C = Address_Based
+ 00:12:A1 = Address_Based
+ Targus BT Laser Notebook Mouse = Name_Based
+ 
+diff --git a/system/stack/hid/hidh_conn.cc b/system/stack/hid/hidh_conn.cc
+index 7409409af2..6f73387c6e 100644
+--- a/system/stack/hid/hidh_conn.cc
++++ b/system/stack/hid/hidh_conn.cc
+@@ -34,6 +34,9 @@
+ #include <cstdint>
+ 
+ #include "bta/include/bta_sec_api.h"
++#include "device/include/interop.h"
++#include "stack/include/btm_client_interface.h"
++#include "stack/include/btm_sec_api.h"
+ #include "hci_error_code.h"
+ #include "hid_conn.h"
+ #include "hiddefs.h"
+@@ -48,7 +51,7 @@
+ #include "stack/include/acl_api.h"
+ #include "stack/include/bt_hdr.h"
+ #include "stack/include/bt_psm_types.h"
+-#include "stack/include/btm_client_interface.h"
++#include "stack/include/btm_sec_api.h"
+ #include "stack/include/btm_log_history.h"
+ #include "stack/include/l2cap_interface.h"
+ #include "stack/include/l2cap_types.h"
+@@ -117,7 +120,7 @@ tHID_STATUS hidh_conn_reg(void) {
+   /* Now, register with L2CAP */
+   if (!stack::l2cap::get_interface().L2CA_RegisterWithSecurity(
+               HID_PSM_CONTROL, hst_reg_info, false /* enable_snoop */, nullptr, HID_HOST_MTU, 0,
+-              BTA_SEC_AUTHENTICATE | BTA_SEC_ENCRYPT)) {
++              BTM_SEC_NONE)) {
+     log::error("HID-Host Control Registration failed");
+     bluetooth::metrics::Counter(
+             bluetooth::metrics::CounterKey::HIDH_ERR_L2CAP_FAILED_AT_REGISTER_CONTROL);
+@@ -125,7 +128,7 @@ tHID_STATUS hidh_conn_reg(void) {
+   }
+   if (!stack::l2cap::get_interface().L2CA_RegisterWithSecurity(
+               HID_PSM_INTERRUPT, hst_reg_info, false /* enable_snoop */, nullptr, HID_HOST_MTU, 0,
+-              BTA_SEC_AUTHENTICATE | BTA_SEC_ENCRYPT)) {
++              BTM_SEC_NONE)) {
+     stack::l2cap::get_interface().L2CA_Deregister(HID_PSM_CONTROL);
+     log::error("HID-Host Interrupt Registration failed");
+     bluetooth::metrics::Counter(
+@@ -220,8 +223,14 @@ static void hidh_l2cif_connect_ind(const RawAddress& bd_addr, uint16_t l2cap_cid
+ 
+   log::verbose("HID-Host Rcvd L2CAP conn ind, PSM: 0x{:04x}  CID 0x{:x}", psm, l2cap_cid);
+ 
++  const bool skip_auth = interop_match_addr(INTEROP_DISABLE_AUTH_FOR_HID_POINTING, bd_addr);
++  if (!skip_auth) {
++    get_security_client_interface().BTM_SetSecurityLevel(false, "", 0,
++                         BTM_SEC_IN_AUTHENTICATE | BTM_SEC_IN_ENCRYPT, psm, 0, 0);
++  }
++
+   /* always add incoming connection device into HID database by default */
+-  if (HID_HostAddDev(bd_addr, HID_SEC_REQUIRED, &i) != HID_SUCCESS) {
++  if (HID_HostAddDev(bd_addr, skip_auth ? 0 : HID_SEC_REQUIRED, &i) != HID_SUCCESS) {
+     if (!stack::l2cap::get_interface().L2CA_DisconnectReq(l2cap_cid)) {
+       log::warn("Unable to send L2CAP disconnect request peer:{} cid:{}", bd_addr, l2cap_cid);
+     }
+@@ -466,9 +475,12 @@ static void hidh_l2cif_config_cfm(uint16_t l2cap_cid, uint16_t /* initiator */,
+                                                     CLOSE_EVT: Connection
+                                                     Attempt was made but failed
+                                                     */
++      const uint16_t intr_sec =
++              interop_match_addr(INTEROP_DISABLE_AUTH_FOR_HID_POINTING, hh_cb.devices[dhandle].addr)
++                      ? BTM_SEC_NONE
++                      : (BTA_SEC_AUTHENTICATE | BTA_SEC_ENCRYPT);
+       p_hcon->intr_cid = stack::l2cap::get_interface().L2CA_ConnectReqWithSecurity(
+-              HID_PSM_INTERRUPT, hh_cb.devices[dhandle].addr,
+-              BTA_SEC_AUTHENTICATE | BTA_SEC_ENCRYPT);
++              HID_PSM_INTERRUPT, hh_cb.devices[dhandle].addr, intr_sec);
+       if (p_hcon->intr_cid == 0) {
+         log::warn("HID-Host INTR Originate failed");
+         reason = HID_L2CAP_REQ_FAIL;
+@@ -915,8 +927,12 @@ tHID_STATUS hidh_conn_initiate(uint8_t dhandle) {
+   p_dev->conn.conn_flags = HID_CONN_FLAGS_IS_ORIG;
+ 
+   /* Check if L2CAP started the connection process */
++  const uint16_t ctrl_sec =
++          interop_match_addr(INTEROP_DISABLE_AUTH_FOR_HID_POINTING, p_dev->addr)
++                  ? BTM_SEC_NONE
++                  : (BTA_SEC_AUTHENTICATE | BTA_SEC_ENCRYPT);
+   p_dev->conn.ctrl_cid = stack::l2cap::get_interface().L2CA_ConnectReqWithSecurity(
+-          HID_PSM_CONTROL, p_dev->addr, BTA_SEC_AUTHENTICATE | BTA_SEC_ENCRYPT);
++          HID_PSM_CONTROL, p_dev->addr, ctrl_sec);
+   if (p_dev->conn.ctrl_cid == 0) {
+     log::warn("Control channel L2CAP connection failed {}", p_dev->addr);
+     hh_cb.callback(dhandle, hh_cb.devices[dhandle].addr, HID_HDEV_EVT_CLOSE, HID_ERR_L2CAP_FAILED,
+-- 
+2.34.1
+

@@ -1,0 +1,34 @@
+From 48751a7bc65bfef1ca05114e2d8c644278b3d7c0 Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Thu, 19 Nov 2026 17:27:51 -0600
+Subject: [PATCH] lindroid-24: selinux permissive
+
+Change-Id: Ifabfa9045f984e23faa810d83ecab0262f0d9b29
+---
+ BoardConfigCommon.mk | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/BoardConfigCommon.mk b/BoardConfigCommon.mk
+index 3ef6777..c7aa2a4 100644
+--- a/BoardConfigCommon.mk
++++ b/BoardConfigCommon.mk
+@@ -74,12 +74,14 @@ BOARD_KERNEL_BASE := 0x00000000
+ BOARD_KERNEL_CMDLINE += \
+     firmware_class.path=/data/vendor/param/firmware \
+     printk.devkmsg=on \
+-    sysctl.kernel.firmware_config.force_sysfs_fallback=1
++    sysctl.kernel.firmware_config.force_sysfs_fallback=1 \
++    androidboot.selinux=permissive
++
+ BOARD_BOOTCONFIG += \
+     androidboot.hardware=qcom \
+     androidboot.load_modules_parallel=true \
+     androidboot.memcg=1 \
+-    androidboot.usbcontroller=a600000.dwc3
++    androidboot.usbcontroller=a600000.dwc3 
+ BOARD_KERNEL_IMAGE_NAME := Image
+ BOARD_KERNEL_PAGESIZE := 4096
+ BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOT_HEADER_VERSION)
+-- 
+2.34.1
+

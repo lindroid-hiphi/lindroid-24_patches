@@ -1,0 +1,26 @@
+From 1d6f9a9e20423eab5491a9b3a36fedb412a5ec56 Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Tue, 24 Nov 2026 12:27:48 -0600
+Subject: [PATCH] sepolicy: carve out debugfs mount for lindroid_domain
+
+Change-Id: I3e276e1edd9890b7556a846adeb1852ea37ea2e4
+---
+ private/domain.te | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/private/domain.te b/private/domain.te
+index f27e165c0..b55d2e91e 100644
+--- a/private/domain.te
++++ b/private/domain.te
+@@ -2121,7 +2121,7 @@ neverallow {
+ enforce_debugfs_restriction(`
+   neverallow {
+     domain userdebug_or_eng(`-init') -lindroid_domain
+-  } { debugfs_type -debugfs_tracing_debug }:filesystem { mount remount relabelfrom relabelto };
++  } { debugfs_type -debugfs_tracing_debug -debugfs }:filesystem { mount remount relabelfrom relabelto };
+ ')
+ 
+ # Limit raw I/O to these allowlisted domains. Do not apply to debug builds.
+-- 
+2.34.1
+

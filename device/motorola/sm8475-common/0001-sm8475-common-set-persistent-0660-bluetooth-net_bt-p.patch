@@ -1,0 +1,28 @@
+From 4ce79e635c1563f8113e747864b18a84246e90f9 Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Mon, 23 Nov 2026 20:12:49 -0600
+Subject: [PATCH] sm8475-common: set persistent 0660 bluetooth:net_bt
+ permissions on /dev/ttyHS0 in ueventd.rc without this, turning off bluetooth
+ with certain devices connected can prevent turning bluetooth back on until
+ after reboot. issue identified with sixaxis controller.
+
+Change-Id: Ibd27640be7f7eb59034c8038f64ce95999c18844
+---
+ init/ueventd.rc | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/init/ueventd.rc b/init/ueventd.rc
+index ed9169d..24c460c 100644
+--- a/init/ueventd.rc
++++ b/init/ueventd.rc
+@@ -247,6 +247,7 @@ subsystem mem_buf_vm
+ /dev/msm_audio_ion        0660   system     audio
+ /dev/ttyHSL1              0660   system     system
+ /dev/ttyHS1               0660   system     system
++/dev/ttyHS0               0660   bluetooth  net_bt
+ /dev/mdm                  0660   system     radio
+ /sys/devices/virtual/smdpkt/smdcntl*       open_timeout   0664 radio radio
+ /dev/sdio_tty_ciq_00      0660   system     system
+-- 
+2.34.1
+

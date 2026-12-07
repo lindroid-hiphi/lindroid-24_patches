@@ -1,0 +1,41 @@
+From 108e05bd8640cf697ad363273fb747d22d7cd21d Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Fri, 20 Nov 2026 10:46:50 -0600
+Subject: [PATCH] lindroid-24: initial bringup
+
+Change-Id: I22b07f08ad3f2261e8885043aed0fc5d2ee9ebf5
+---
+ device.mk        | 3 +++
+ lineage_hiphi.mk | 2 ++
+ 2 files changed, 5 insertions(+)
+
+diff --git a/device.mk b/device.mk
+index cfb4ca3..d99348b 100644
+--- a/device.mk
++++ b/device.mk
+@@ -56,6 +56,9 @@ PRODUCT_PACKAGES += \
+     init.vendor.st21nfc.rc \
+     init.oem.fingerprint2.sh
+ 
++# lindroid
++$(call inherit-product, vendor/lindroid/lindroid.mk)
++
+ # NFC
+ PRODUCT_PACKAGES += \
+     android.hardware.nfc-service.st \
+diff --git a/lineage_hiphi.mk b/lineage_hiphi.mk
+index f5ac12f..c412c41 100644
+--- a/lineage_hiphi.mk
++++ b/lineage_hiphi.mk
+@@ -14,6 +14,8 @@ $(call inherit-product, device/motorola/hiphi/device.mk)
+ # Inherit some common Lineage stuff.
+ $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
+ 
++TARGET_UNOFFICIAL_BUILD_ID := Lindroid
++
+ PRODUCT_NAME := lineage_hiphi
+ PRODUCT_DEVICE := hiphi
+ PRODUCT_MANUFACTURER := motorola
+-- 
+2.34.1
+

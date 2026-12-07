@@ -1,0 +1,72 @@
+From 03ec511d9c429c915ea7587b71d4903da0fadb95 Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Thu, 19 Nov 2026 17:28:44 -0600
+Subject: [PATCH] lindroid-24: gate off some segfaults
+
+Change-Id: I4dc71ac954669334c87c1bf8d3a69a9510d9ea59
+---
+ .../android/server/WiredAccessoryManager.java    | 16 +++++++++++++++-
+ .../server/policy/PhoneWindowManager.java        |  3 +++
+ 2 files changed, 18 insertions(+), 1 deletion(-)
+
+diff --git a/services/core/java/com/android/server/WiredAccessoryManager.java b/services/core/java/com/android/server/WiredAccessoryManager.java
+index 0bfbf2cbb63e..7ed2a6329196 100644
+--- a/services/core/java/com/android/server/WiredAccessoryManager.java
++++ b/services/core/java/com/android/server/WiredAccessoryManager.java
+@@ -557,16 +557,26 @@ final class WiredAccessoryManager implements WiredAccessoryCallbacks {
+         @Override
+         public void onUEvent(UEventObserver.UEvent event) {
+             String devPath = event.get("DEVPATH");
++            if (devPath == null) {
++                return;
++            }
++
+             String name = event.get("NAME");
+             int state = 0;
+ 
+             if (name == null) {
+                 name = event.get("SWITCH_NAME");
+             }
++            if (name == null) {
++                return;
++            }
+ 
+             try {
+                 if (name.startsWith(NAME_DP_AUDIO)) {
+                     String stateStr = event.get("STATE");
++                    if (stateStr == null) {
++                        return;
++                    }
+                     int offset = 0;
+                     int length = stateStr.length();
+ 
+@@ -590,7 +600,11 @@ final class WiredAccessoryManager implements WiredAccessoryCallbacks {
+                         offset = equals + 3;
+                     }
+                 } else {
+-                    state = Integer.parseInt(event.get("SWITCH_STATE"));
++                    String switchState = event.get("SWITCH_STATE");
++                    if (switchState == null) {
++                        return;
++                    }
++                    state = Integer.parseInt(switchState);
+                 }
+             } catch (NumberFormatException e) {
+                 Slog.i(TAG, "couldn't get state from event, checking node");
+diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+index e17c6ae561d5..03253bd9c9e1 100644
+--- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
++++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+@@ -7709,6 +7709,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+ 
+         @Override
+         public Boolean parseState(ExtconInfo extconIfno, String state) {
++            if (state == null) {
++                return null;
++            }
+             // extcon event state changes from kernel4.9
+             // new state will be like STATE=HDMI=1
+             // or like STATE=DP=1 for newer kernel
+-- 
+2.34.1
+

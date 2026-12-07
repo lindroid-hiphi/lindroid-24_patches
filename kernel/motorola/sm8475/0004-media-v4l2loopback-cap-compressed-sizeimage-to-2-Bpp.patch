@@ -1,0 +1,27 @@
+From ff38d5b1a2c4c40f4fd4eee4c8811cc170734c22 Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Fri, 20 Nov 2026 17:42:51 -0600
+Subject: [PATCH] media: v4l2loopback: cap compressed sizeimage to 2 Bpp for
+ Android ExternalCameraHAL
+
+Change-Id: Ia4a13894582553a55dedd363ba1c64f83d92ad3e
+---
+ drivers/media/v4l2loopback/v4l2loopback.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/media/v4l2loopback/v4l2loopback.c b/drivers/media/v4l2loopback/v4l2loopback.c
+index 3ecb6072e7b1..78c72f897784 100644
+--- a/drivers/media/v4l2loopback/v4l2loopback.c
++++ b/drivers/media/v4l2loopback/v4l2loopback.c
+@@ -512,7 +512,7 @@ static void pix_format_set_size(struct v4l2_pix_format *f,
+ 	} else if (fmt->flags & FORMAT_FLAGS_COMPRESSED) {
+ 		/* doesn't make sense for compressed formats */
+ 		f->bytesperline = 0;
+-		f->sizeimage = (width * height * fmt->depth) >> 3;
++		f->sizeimage = width * height * 2;
+ 	} else {
+ 		f->bytesperline = (width * fmt->depth) >> 3;
+ 		f->sizeimage = height * f->bytesperline;
+-- 
+2.34.1
+

@@ -1,0 +1,40 @@
+From fcfa39eacfb621876cda888c7334f13c93238437 Mon Sep 17 00:00:00 2001
+From: bigsupersquid <0.uradork.0@gmail.com>
+Date: Fri, 20 Nov 2026 19:30:42 -0600
+Subject: [PATCH] media: v4l2loopback: always expose VIDEO_CAPTURE when
+ exclusive_caps=1
+
+Change-Id: I1dd6478156ab434e3af1ff83f470efed89d2a3af
+---
+ drivers/media/v4l2loopback/v4l2loopback.c | 8 +-------
+ 1 file changed, 1 insertion(+), 7 deletions(-)
+
+diff --git a/drivers/media/v4l2loopback/v4l2loopback.c b/drivers/media/v4l2loopback/v4l2loopback.c
+index 78c72f897784..3639fb5a8b24 100644
+--- a/drivers/media/v4l2loopback/v4l2loopback.c
++++ b/drivers/media/v4l2loopback/v4l2loopback.c
+@@ -902,7 +902,6 @@ static int vidioc_querycap(struct file *file, void *fh,
+ 			   struct v4l2_capability *cap)
+ {
+ 	struct v4l2_loopback_device *dev = v4l2loopback_getdevice(file);
+-	struct v4l2_loopback_opener *opener = v4l2l_f_to_opener(file, fh);
+ 	int device_nr = v4l2loopback_get_vdev_nr(dev->vdev);
+ 	__u32 capabilities = V4L2_CAP_STREAMING | V4L2_CAP_READWRITE;
+ 
+@@ -914,12 +913,7 @@ static int vidioc_querycap(struct file *file, void *fh,
+ 	if (dev->announce_all_caps) {
+ 		capabilities |= V4L2_CAP_VIDEO_CAPTURE | V4L2_CAP_VIDEO_OUTPUT;
+ 	} else {
+-		if (opener->io_method == V4L2L_IO_TIMEOUT ||
+-		    (has_output_token(dev->stream_tokens) &&
+-		     !dev->keep_format)) {
+-			capabilities |= V4L2_CAP_VIDEO_OUTPUT;
+-		} else
+-			capabilities |= V4L2_CAP_VIDEO_CAPTURE;
++		capabilities |= V4L2_CAP_VIDEO_CAPTURE;
+ 	}
+ 
+ #if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 7, 0)
+-- 
+2.34.1
+
